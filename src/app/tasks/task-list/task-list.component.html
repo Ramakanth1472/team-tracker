@@ -7,25 +7,32 @@
     <button class="btn btn--primary" (click)="openCreate()">+ New Task</button>
   </div>
 
-  <!-- Filters -->
-  <div class="filters" role="search" aria-label="Filter tasks">
-    <div class="filters__search-wrap">
+  <!-- Filters: single unified bar -->
+  <div class="filterbar" role="search" aria-label="Filter tasks">
+    <div class="filterbar__search">
+      <svg class="filterbar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="8.5" cy="8.5" r="5.5" stroke="#9ca3af" stroke-width="1.6"/>
+        <path d="M13 13l3.5 3.5" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
       <input
-        class="filters__search form-control"
         type="text"
+        class="filterbar__input"
         placeholder="Search tasks…"
         [(ngModel)]="searchQuery"
         (ngModelChange)="applyFilters()"
         aria-label="Search tasks"
       />
     </div>
-    <select class="filters__select form-control" [(ngModel)]="filterStatus" (ngModelChange)="applyFilters()" aria-label="Filter by status">
+    <div class="filterbar__divider"></div>
+    <select class="filterbar__select" [(ngModel)]="filterStatus" (ngModelChange)="applyFilters()" aria-label="Filter by status">
       <option *ngFor="let s of statuses" [value]="s">{{ s === 'all' ? 'All Statuses' : s }}</option>
     </select>
-    <select class="filters__select form-control" [(ngModel)]="filterPriority" (ngModelChange)="applyFilters()" aria-label="Filter by priority">
+    <div class="filterbar__divider"></div>
+    <select class="filterbar__select" [(ngModel)]="filterPriority" (ngModelChange)="applyFilters()" aria-label="Filter by priority">
       <option *ngFor="let p of priorities" [value]="p">{{ p === 'all' ? 'All Priorities' : p }}</option>
     </select>
-    <select class="filters__select form-control" [(ngModel)]="filterAssignee" (ngModelChange)="applyFilters()" aria-label="Filter by assignee">
+    <div class="filterbar__divider"></div>
+    <select class="filterbar__select filterbar__select--last" [(ngModel)]="filterAssignee" (ngModelChange)="applyFilters()" aria-label="Filter by assignee">
       <option value="all">All Members</option>
       <option *ngFor="let m of members" [value]="m.id">{{ m.name }}</option>
     </select>
