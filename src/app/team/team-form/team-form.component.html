@@ -1,0 +1,72 @@
+<div class="modal-overlay" (click)="cancelled.emit()" role="dialog" aria-modal="true" [attr.aria-label]="isEdit ? 'Edit member' : 'Add member'">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal__header">
+      <h2 class="modal__title">{{ isEdit ? 'Edit Member' : 'Add Team Member' }}</h2>
+      <button class="modal__close" (click)="cancelled.emit()" aria-label="Close">✕</button>
+    </div>
+
+    <form #memberForm="ngForm" (ngSubmit)="submit(memberForm)" class="modal__body" novalidate>
+
+      <!-- Name -->
+      <div class="form-group">
+        <label class="form-label" for="m-name">Full Name <span class="required" aria-hidden="true">*</span></label>
+        <input
+          id="m-name"
+          class="form-control"
+          type="text"
+          name="name"
+          [(ngModel)]="model.name"
+          required
+          maxlength="80"
+          placeholder="e.g. Jane Doe"
+          #nameCtrl="ngModel"
+        />
+        <div class="form-error" *ngIf="nameCtrl.invalid && nameCtrl.touched" role="alert">Name is required.</div>
+      </div>
+
+      <!-- Email -->
+      <div class="form-group">
+        <label class="form-label" for="m-email">Email <span class="required" aria-hidden="true">*</span></label>
+        <input
+          id="m-email"
+          class="form-control"
+          type="email"
+          name="email"
+          [(ngModel)]="model.email"
+          required
+          email
+          placeholder="jane@company.com"
+          #emailCtrl="ngModel"
+        />
+        <div class="form-error" *ngIf="emailCtrl.invalid && emailCtrl.touched" role="alert">
+          <span *ngIf="emailCtrl.errors?.['required']">Email is required.</span>
+          <span *ngIf="emailCtrl.errors?.['email']">Enter a valid email address.</span>
+        </div>
+      </div>
+
+      <!-- Role -->
+      <div class="form-group">
+        <label class="form-label" for="m-role">Role <span class="required" aria-hidden="true">*</span></label>
+        <input
+          id="m-role"
+          class="form-control"
+          type="text"
+          name="role"
+          [(ngModel)]="model.role"
+          required
+          maxlength="60"
+          placeholder="e.g. Frontend Developer"
+          #roleCtrl="ngModel"
+        />
+        <div class="form-error" *ngIf="roleCtrl.invalid && roleCtrl.touched" role="alert">Role is required.</div>
+      </div>
+
+      <div class="modal__footer">
+        <button type="button" class="btn btn--secondary" (click)="cancelled.emit()">Cancel</button>
+        <button type="submit" class="btn btn--primary" [disabled]="memberForm.invalid || saving">
+          {{ saving ? 'Saving…' : (isEdit ? 'Save Changes' : 'Add Member') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

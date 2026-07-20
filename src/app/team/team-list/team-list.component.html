@@ -1,0 +1,88 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Team</h1>
+      <p class="page-subtitle">Manage your team members and view their workload</p>
+    </div>
+    <button class="btn btn--primary" (click)="openCreate()">+ Add Member</button>
+  </div>
+
+  <!-- Search -->
+  <div class="search-bar">
+    <input
+      class="filters__search"
+      type="text"
+      placeholder="Search by name, role or email…"
+      [(ngModel)]="searchQuery"
+      (ngModelChange)="applyFilter()"
+      aria-label="Search team members"
+    />
+    <span class="search-bar__count" aria-live="polite">
+      {{ filteredCards.length }} member{{ filteredCards.length !== 1 ? 's' : '' }}
+    </span>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="filteredCards.length === 0">
+    <span class="empty-state__icon">👥</span>
+    <p>No members found. <button class="link-btn" (click)="openCreate()">Add someone.</button></p>
+  </div>
+
+  <!-- Member Cards -->
+  <div class="member-grid" *ngIf="filteredCards.length > 0">
+    <div class="member-card" *ngFor="let card of filteredCards; trackBy: trackById" role="article">
+      <!-- Card Header -->
+      <div class="member-card__header">
+        <div class="member-card__avatar">{{ card.member.avatarInitials }}</div>
+        <div class="member-card__identity">
+          <div class="member-card__name">{{ card.member.name }}</div>
+          <div class="member-card__role">{{ card.member.role }}</div>
+          <a class="member-card__email" [href]="'mailto:' + card.member.email">{{ card.member.email }}</a>
+        </div>
+        <div class="member-card__actions">
+          <button class="icon-btn" (click)="openEdit(card.member)" aria-label="Edit member">✏️</button>
+          <button class="icon-btn icon-btn--danger" (click)="deleteMember(card.member.id)" aria-label="Remove member">🗑️</button>
+        </div>
+      </div>
+
+      <!-- Stats Row -->
+      <div class="member-card__stats">
+        <div class="member-stat">
+          <span class="member-stat__value">{{ card.taskCount }}</span>
+          <span class="member-stat__label">Tasks</span>
+        </div>
+        <div class="member-stat member-stat--green">
+          <span class="member-stat__value">{{ card.doneTasks }}</span>
+          <span class="member-stat__label">Done</span>
+        </div>
+        <div class="member-stat member-stat--red">
+          <span class="member-stat__value">{{ card.openDefects }}</span>
+          <span class="member-stat__label">Open Bugs</span>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="member-card__progress" *ngIf="card.taskCount > 0">
+        <div class="progress-label">
+          <span>Task Completion</span>
+          <span>{{ completionRate(card) }}%</span>
+        </div>
+        <div class="progress-bar" role="progressbar" [attr.aria-valuenow]="completionRate(card)" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-bar__fill" [style.width.%]="completionRate(card)"></div>
+        </div>
+      </div>
+
+      <div class="member-card__joined">
+        Joined {{ card.member.createdAt | date:'MMM d, yyyy' }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Member Form Modal -->
+<app-team-form
+  *ngIf="showForm"
+  [member]="editingMember"
+  (saved)="closeForm()"
+  (cancelled)="closeForm()"
+></app-team-form>

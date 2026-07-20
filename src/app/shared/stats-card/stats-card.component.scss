@@ -1,0 +1,92 @@
+@use 'sass:list';
+
+$colors: (
+  'blue':   (#eff6ff, #3b82f6),
+  'green':  (#f0fdf4, #22c55e),
+  'orange': (#fff7ed, #f97316),
+  'red':    (#fef2f2, #ef4444),
+  'purple': (#faf5ff, #a855f7),
+);
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.stats-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.2s;
+  // Stretch to match siblings in the grid row
+  height: 100%;
+  min-height: 96px;
+
+  &:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  @each $name, $pair in $colors {
+    $bg: list.nth($pair, 1);
+    $accent: list.nth($pair, 2);
+
+    &--#{$name} {
+      .stats-card__icon {
+        background: $bg;
+        color: $accent;
+      }
+      .stats-card__value {
+        color: $accent;
+      }
+    }
+  }
+
+  &__icon {
+    font-size: 1.6rem;
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    // Vertically center the icon with the body content
+    align-self: center;
+  }
+
+  &__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  &__value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  &__label {
+    font-size: 0.82rem;
+    color: #6b7280;
+    margin-top: 2px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  &__subtitle {
+    font-size: 0.78rem;
+    color: #9ca3af;
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

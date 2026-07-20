@@ -1,0 +1,107 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Tasks</h1>
+      <p class="page-subtitle">Track and manage your team's daily tasks</p>
+    </div>
+    <button class="btn btn--primary" (click)="openCreate()">+ New Task</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters" role="search" aria-label="Filter tasks">
+    <input
+      class="filters__search"
+      type="text"
+      placeholder="Search tasks…"
+      [(ngModel)]="searchQuery"
+      (ngModelChange)="applyFilters()"
+      aria-label="Search tasks"
+    />
+    <select class="filters__select" [(ngModel)]="filterStatus" (ngModelChange)="applyFilters()" aria-label="Filter by status">
+      <option *ngFor="let s of statuses" [value]="s">{{ s === 'all' ? 'All Statuses' : s }}</option>
+    </select>
+    <select class="filters__select" [(ngModel)]="filterPriority" (ngModelChange)="applyFilters()" aria-label="Filter by priority">
+      <option *ngFor="let p of priorities" [value]="p">{{ p === 'all' ? 'All Priorities' : p }}</option>
+    </select>
+    <select class="filters__select" [(ngModel)]="filterAssignee" (ngModelChange)="applyFilters()" aria-label="Filter by assignee">
+      <option value="all">All Members</option>
+      <option *ngFor="let m of members" [value]="m.id">{{ m.name }}</option>
+    </select>
+  </div>
+
+  <!-- Count -->
+  <div class="result-count" aria-live="polite">
+    Showing {{ filteredTasks.length }} of {{ tasks.length }} tasks
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="filteredTasks.length === 0">
+    <span class="empty-state__icon">📋</span>
+    <p>No tasks found. <button class="link-btn" (click)="openCreate()">Create one now.</button></p>
+  </div>
+
+  <!-- Task Cards -->
+  <div class="task-grid" *ngIf="filteredTasks.length > 0">
+    <div
+      class="task-card"
+      *ngFor="let task of filteredTasks; trackBy: trackById"
+      [class.task-card--overdue]="isOverdue(task)"
+      [class.task-card--done]="task.status === 'done'"
+      (click)="openDetail(task)"
+      role="button"
+      tabindex="0"
+      (keydown.enter)="openDetail(task)"
+      [attr.aria-label]="'View details for ' + task.title"
+    >
+      <div class="task-card__header">
+        <div class="task-card__badges">
+          <span [class]="getPriorityClass(task.priority)">{{ task.priority }}</span>
+          <span class="badge badge--overdue" *ngIf="isOverdue(task)">overdue</span>
+        </div>
+        <div class="task-card__actions">
+          <button class="icon-btn" (click)="openEdit(task); $event.stopPropagation()" aria-label="Edit task">✏️</button>
+          <button class="icon-btn icon-btn--danger" (click)="deleteTask(task.id); $event.stopPropagation()" aria-label="Delete task">🗑️</button>
+        </div>
+      </div>
+
+      <h3 class="task-card__title">{{ task.title }}</h3>
+      <p class="task-card__desc">{{ task.description }}</p>
+
+      <div class="task-card__tags" *ngIf="task.tags.length > 0">
+        <span class="tag" *ngFor="let tag of task.tags">{{ tag }}</span>
+      </div>
+
+      <div class="task-card__footer">
+        <div class="task-card__assignee" *ngIf="task.assigneeName">
+          <span class="avatar avatar--sm">{{ task.assigneeName | slice:0:2 | uppercase }}</span>
+          <span class="task-card__assignee-name">{{ task.assigneeName }}</span>
+        </div>
+        <div class="task-card__meta">
+          <span class="task-card__due" *ngIf="task.dueDate">📅 {{ task.dueDate | date:'MMM d' }}</span>
+          <button
+            [class]="getStatusClass(task.status)"
+            (click)="cycleStatus(task); $event.stopPropagation()"
+            [attr.aria-label]="'Status: ' + task.status + '. Click to advance.'"
+            title="Click to advance status"
+          >{{ task.status }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Task Form Modal -->
+<app-task-form
+  *ngIf="showForm"
+  [task]="editingTask"
+  (saved)="closeForm()"
+  (cancelled)="closeForm()"
+></app-task-form>
+
+<!-- Detail Panel -->
+<app-detail-panel
+  *ngIf="detailItem"
+  [item]="detailItem"
+  (closed)="detailItem = null"
+  (editRequested)="onDetailEdit($event)"
+></app-detail-panel>

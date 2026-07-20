@@ -1,0 +1,17 @@
+<header class="header">
+  <div class="header__left">
+    <button class="header__menu-btn" (click)="toggleSidebar.emit()" aria-label="Toggle sidebar">
+      <span class="bar"></span>
+      <span class="bar"></span>
+      <span class="bar"></span>
+    </button>
+    <div class="header__brand">
+      <span class="header__brand-icon">🎯</span>
+      <span class="header__brand-name">TeamTracker</span>
+    </div>
+  </div>
+  <div class="header__right">
+    <span class="header__date">{{ today | date:'EEE, MMM d' }}</span>
+    <div class="header__avatar" aria-label="Current user">TU</div>
+  </div>
+</header>

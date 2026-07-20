@@ -1,0 +1,8 @@
+<div class="stats-card stats-card--{{ color }}" role="region" [attr.aria-label]="label + ': ' + value">
+  <div class="stats-card__icon" aria-hidden="true">{{ icon }}</div>
+  <div class="stats-card__body">
+    <div class="stats-card__value">{{ value }}</div>
+    <div class="stats-card__label">{{ label }}</div>
+    <div class="stats-card__subtitle" *ngIf="subtitle">{{ subtitle }}</div>
+  </div>
+</div>

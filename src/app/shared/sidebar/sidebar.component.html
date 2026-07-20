@@ -1,0 +1,15 @@
+<nav class="sidebar" [class.sidebar--collapsed]="collapsed" aria-label="Main navigation">
+  <ul class="sidebar__nav">
+    <li *ngFor="let item of navItems" class="sidebar__nav-item">
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="sidebar__nav-link--active"
+        class="sidebar__nav-link"
+        [title]="collapsed ? item.label : ''"
+      >
+        <span class="sidebar__nav-icon" aria-hidden="true">{{ item.icon }}</span>
+        <span class="sidebar__nav-label" *ngIf="!collapsed">{{ item.label }}</span>
+      </a>
+    </li>
+  </ul>
+</nav>

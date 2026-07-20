@@ -1,0 +1,9 @@
+<div class="app-shell">
+  <app-header (toggleSidebar)="toggleSidebar()"></app-header>
+  <div class="app-shell__body">
+    <app-sidebar [collapsed]="sidebarCollapsed"></app-sidebar>
+    <main class="app-shell__content" id="main-content" tabindex="-1">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

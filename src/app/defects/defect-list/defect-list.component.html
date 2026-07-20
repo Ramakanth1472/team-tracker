@@ -1,0 +1,126 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Defects</h1>
+      <p class="page-subtitle">Log, track and resolve bugs reported by the team</p>
+    </div>
+    <button class="btn btn--primary" (click)="openCreate()">+ Log Defect</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters" role="search" aria-label="Filter defects">
+    <input
+      class="filters__search"
+      type="text"
+      placeholder="Search defects…"
+      [(ngModel)]="searchQuery"
+      (ngModelChange)="applyFilters()"
+      aria-label="Search defects"
+    />
+    <select class="filters__select" [(ngModel)]="filterStatus" (ngModelChange)="applyFilters()" aria-label="Filter by status">
+      <option *ngFor="let s of statuses" [value]="s">{{ s === 'all' ? 'All Statuses' : s }}</option>
+    </select>
+    <select class="filters__select" [(ngModel)]="filterSeverity" (ngModelChange)="applyFilters()" aria-label="Filter by severity">
+      <option *ngFor="let sv of severities" [value]="sv">{{ sv === 'all' ? 'All Severities' : sv }}</option>
+    </select>
+    <select class="filters__select" [(ngModel)]="filterPriority" (ngModelChange)="applyFilters()" aria-label="Filter by priority">
+      <option *ngFor="let p of priorities" [value]="p">{{ p === 'all' ? 'All Priorities' : p }}</option>
+    </select>
+    <select class="filters__select" [(ngModel)]="filterAssignee" (ngModelChange)="applyFilters()" aria-label="Filter by assignee">
+      <option value="all">All Members</option>
+      <option *ngFor="let m of members" [value]="m.id">{{ m.name }}</option>
+    </select>
+  </div>
+
+  <!-- Count -->
+  <div class="result-count" aria-live="polite">
+    Showing {{ filteredDefects.length }} of {{ defects.length }} defects
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="filteredDefects.length === 0">
+    <span class="empty-state__icon">🐛</span>
+    <p>No defects found. <button class="link-btn" (click)="openCreate()">Log one now.</button></p>
+  </div>
+
+  <!-- Defect Table -->
+  <div class="table-wrapper" *ngIf="filteredDefects.length > 0">
+    <table class="data-table" role="table" aria-label="Defects list">
+      <thead>
+        <tr>
+          <th scope="col">Title</th>
+          <th scope="col">Severity</th>
+          <th scope="col">Priority</th>
+          <th scope="col">Assignee</th>
+          <th scope="col">Reported By</th>
+          <th scope="col">Due</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="col-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let defect of filteredDefects; trackBy: trackById"
+          [class.row--overdue]="isOverdue(defect)"
+          [class.row--closed]="defect.status === 'closed' || defect.status === 'resolved'"
+          (click)="openDetail(defect)"
+          style="cursor:pointer"
+          tabindex="0"
+          (keydown.enter)="openDetail(defect)"
+          [attr.aria-label]="'View details for ' + defect.title"
+        >
+          <td class="data-table__title">
+            <div class="defect-title">{{ defect.title }}</div>
+            <div class="defect-desc">{{ defect.description }}</div>
+            <div class="tag-list" *ngIf="defect.tags.length > 0">
+              <span class="tag" *ngFor="let tag of defect.tags">{{ tag }}</span>
+            </div>
+          </td>
+          <td><span [class]="getSeverityClass(defect.severity)">{{ defect.severity }}</span></td>
+          <td><span [class]="getPriorityClass(defect.priority)">{{ defect.priority }}</span></td>
+          <td>
+            <div class="assignee-cell" *ngIf="defect.assigneeName">
+              <span class="avatar avatar--sm">{{ defect.assigneeName | slice:0:2 | uppercase }}</span>
+              {{ defect.assigneeName }}
+            </div>
+            <span *ngIf="!defect.assigneeName" class="text-muted">—</span>
+          </td>
+          <td class="text-sm">{{ defect.reportedBy }}</td>
+          <td class="text-sm">
+            <span [class.text-danger]="isOverdue(defect)">
+              {{ defect.dueDate ? (defect.dueDate | date:'MMM d') : '—' }}
+            </span>
+          </td>
+          <td>
+            <button
+              [class]="getStatusClass(defect.status)"
+              (click)="cycleStatus(defect); $event.stopPropagation()"
+              [attr.aria-label]="'Status: ' + defect.status + '. Click to advance.'"
+              title="Click to advance status"
+            >{{ defect.status }}</button>
+          </td>
+          <td class="col-actions">
+            <button class="icon-btn" (click)="openEdit(defect); $event.stopPropagation()" aria-label="Edit defect">✏️</button>
+            <button class="icon-btn icon-btn--danger" (click)="deleteDefect(defect.id); $event.stopPropagation()" aria-label="Delete defect">🗑️</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Defect Form Modal -->
+<app-defect-form
+  *ngIf="showForm"
+  [defect]="editingDefect"
+  (saved)="closeForm()"
+  (cancelled)="closeForm()"
+></app-defect-form>
+
+<!-- Detail Panel -->
+<app-detail-panel
+  *ngIf="detailItem"
+  [item]="detailItem"
+  (closed)="detailItem = null"
+  (editRequested)="onDetailEdit($event)"
+></app-detail-panel>

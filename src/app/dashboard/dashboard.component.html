@@ -1,0 +1,216 @@
+<div class="dashboard">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-subtitle">Overview of your team's daily activity</p>
+    </div>
+  </div>
+
+  <!-- Summary Row -->
+  <section class="stats-grid" aria-label="Summary statistics">
+    <app-stats-card label="In Progress Tasks"   [value]="taskStats.inProgress"   icon="⚙️"  color="blue"   [subtitle]="taskStats.highPriority + ' high priority'"></app-stats-card>
+    <app-stats-card label="On Hold Tasks"       [value]="taskStats.onHold"       icon="⏸️"  color="purple" subtitle="waiting to resume"></app-stats-card>
+    <app-stats-card label="In Progress Defects" [value]="defectStats.inProgress" icon="🐛"  color="orange" [subtitle]="defectStats.critical + ' critical'"></app-stats-card>
+    <app-stats-card label="On Hold Defects"     [value]="defectStats.onHold"     icon="🔴"  color="red"    subtitle="waiting to resume"></app-stats-card>
+  </section>
+
+  <!-- ── Day View ─────────────────────────────────────────────────────── -->
+  <section class="day-view" aria-labelledby="day-view-heading">
+    <div class="day-view__header">
+      <h2 class="card__title" id="day-view-heading">Daily Workload View</h2>
+      <div class="day-view__controls">
+        <button class="btn btn--secondary btn--sm" (click)="goToday()">Today</button>
+        <input
+          class="form-control date-input"
+          type="date"
+          [(ngModel)]="selectedDate"
+          (ngModelChange)="onDateChange()"
+          aria-label="Select date"
+        />
+      </div>
+    </div>
+
+    <div class="day-view__summary" aria-live="polite">
+      <span class="day-view__summary-date">{{ selectedDate | date:'EEEE, MMMM d, y' }}</span>
+      <span class="day-view__summary-counts">
+        <span class="pill pill--blue">{{ dayTaskCount }} task{{ dayTaskCount !== 1 ? 's' : '' }}</span>
+        <span class="pill pill--orange">{{ dayDefectCount }} defect{{ dayDefectCount !== 1 ? 's' : '' }}</span>
+      </span>
+    </div>
+
+    <!-- Empty state -->
+    <div class="empty-state" *ngIf="dayMemberRows.length === 0">
+      <span class="empty-state__icon">📅</span>
+      <p>No tasks or defects scheduled for this date.<br>
+        <span class="text-muted">Assign a "Scheduled For" date when creating or editing tasks and defects.</span>
+      </p>
+    </div>
+
+    <!-- Per-member rows -->
+    <div class="day-rows" *ngIf="dayMemberRows.length > 0">
+      <div class="day-row" *ngFor="let row of dayMemberRows; trackBy: trackByMemberId">
+        <!-- Member header -->
+        <div class="day-row__member">
+          <span class="avatar avatar--md">{{ row.member.avatarInitials }}</span>
+          <div>
+            <div class="day-row__name">{{ row.member.name }}</div>
+            <div class="day-row__role">{{ row.member.role }}</div>
+          </div>
+          <div class="day-row__chips">
+            <span class="pill pill--blue" *ngIf="row.tasks.length > 0">{{ row.tasks.length }} task{{ row.tasks.length !== 1 ? 's' : '' }}</span>
+            <span class="pill pill--orange" *ngIf="row.defects.length > 0">{{ row.defects.length }} defect{{ row.defects.length !== 1 ? 's' : '' }}</span>
+          </div>
+        </div>
+
+        <!-- Tasks for this member on this day -->
+        <div class="day-row__items" *ngIf="row.tasks.length > 0">
+          <div class="day-item" *ngFor="let task of row.tasks; trackBy: trackById"
+               (click)="openTaskDetail(task)" role="button" tabindex="0"
+               (keydown.enter)="openTaskDetail(task)" title="Click to view details">
+            <span class="day-item__type day-item__type--task">T</span>
+            <span class="day-item__title">{{ task.title }}</span>
+            <span class="day-item__badges">
+              <span [class]="getPriorityClass(task.priority)">{{ task.priority }}</span>
+              <span [class]="getStatusClass(task.status)">{{ task.status }}</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Defects for this member on this day -->
+        <div class="day-row__items" *ngIf="row.defects.length > 0">
+          <div class="day-item" *ngFor="let defect of row.defects; trackBy: trackById"
+               (click)="openDefectDetail(defect)" role="button" tabindex="0"
+               (keydown.enter)="openDefectDetail(defect)" title="Click to view details">
+            <span class="day-item__type day-item__type--defect">D</span>
+            <span class="day-item__title">{{ defect.title }}</span>
+            <span class="day-item__badges">
+              <span [class]="getSeverityClass(defect.severity)">{{ defect.severity }}</span>
+              <span [class]="getStatusClass(defect.status)">{{ defect.status }}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="dashboard__content">
+    <!-- Recent Tasks -->
+    <section class="card" aria-labelledby="recent-tasks-heading">
+      <div class="card__header">
+        <h2 class="card__title" id="recent-tasks-heading">Recent Tasks</h2>
+        <a routerLink="/tasks" class="card__link">View all →</a>
+      </div>
+      <div class="card__body">
+        <div class="empty-state" *ngIf="recentTasks.length === 0">No tasks yet.</div>
+        <table class="data-table" *ngIf="recentTasks.length > 0" role="table" aria-label="Recent tasks">
+          <thead>
+            <tr>
+              <th scope="col">Title</th>
+              <th scope="col">Assignee</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+              <th scope="col">Due</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let task of recentTasks; trackBy: trackById"
+                (click)="openTaskDetail(task)" style="cursor:pointer"
+                tabindex="0" (keydown.enter)="openTaskDetail(task)">
+              <td class="data-table__title">{{ task.title }}</td>
+              <td>{{ task.assigneeName || '—' }}</td>
+              <td><span [class]="getPriorityClass(task.priority)">{{ task.priority }}</span></td>
+              <td><span [class]="getStatusClass(task.status)">{{ task.status }}</span></td>
+              <td>{{ task.dueDate ? (task.dueDate | date:'MMM d') : '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Recent Defects -->
+    <section class="card" aria-labelledby="recent-defects-heading">
+      <div class="card__header">
+        <h2 class="card__title" id="recent-defects-heading">Recent Defects</h2>
+        <a routerLink="/defects" class="card__link">View all →</a>
+      </div>
+      <div class="card__body">
+        <div class="empty-state" *ngIf="recentDefects.length === 0">No defects logged yet.</div>
+        <table class="data-table" *ngIf="recentDefects.length > 0" role="table" aria-label="Recent defects">
+          <thead>
+            <tr>
+              <th scope="col">Title</th>
+              <th scope="col">Assignee</th>
+              <th scope="col">Severity</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let defect of recentDefects; trackBy: trackById"
+                (click)="openDefectDetail(defect)" style="cursor:pointer"
+                tabindex="0" (keydown.enter)="openDefectDetail(defect)">
+              <td class="data-table__title">{{ defect.title }}</td>
+              <td>{{ defect.assigneeName || '—' }}</td>
+              <td><span [class]="getSeverityClass(defect.severity)">{{ defect.severity }}</span></td>
+              <td><span [class]="getStatusClass(defect.status)">{{ defect.status }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Team Workload -->
+    <section class="card card--full" aria-labelledby="team-workload-heading">
+      <div class="card__header">
+        <h2 class="card__title" id="team-workload-heading">Team Workload</h2>
+        <a routerLink="/team" class="card__link">Manage team →</a>
+      </div>
+      <div class="card__body workload-grid">
+        <div class="workload-card" *ngFor="let summary of memberSummaries; trackBy: trackByMemberId">
+          <div class="workload-card__avatar">{{ summary.member.avatarInitials }}</div>
+          <div class="workload-card__info">
+            <div class="workload-card__name">{{ summary.member.name }}</div>
+            <div class="workload-card__role">{{ summary.member.role }}</div>
+          </div>
+          <div class="workload-card__stats">
+            <div class="workload-stat">
+              <span class="workload-stat__value">{{ summary.taskCount }}</span>
+              <span class="workload-stat__label">Tasks</span>
+            </div>
+            <div class="workload-stat">
+              <span class="workload-stat__value">{{ summary.defectCount }}</span>
+              <span class="workload-stat__label">Defects</span>
+            </div>
+            <div class="workload-stat workload-stat--done">
+              <span class="workload-stat__value">{{ summary.doneCount }}</span>
+              <span class="workload-stat__label">Done</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Detail Panel -->
+<app-detail-panel
+  *ngIf="detailItem"
+  [item]="detailItem"
+  (closed)="detailItem = null"
+  (editRequested)="onDetailEdit($event)"
+></app-detail-panel>
+
+<!-- Task Edit Form -->
+<app-task-form
+  *ngIf="showTaskForm"
+  [task]="editingTask"
+  (saved)="closeTaskForm()"
+  (cancelled)="closeTaskForm()"
+></app-task-form>
+
+<!-- Defect Edit Form -->
+<app-defect-form
+  *ngIf="showDefectForm"
+  [defect]="editingDefect"
+  (saved)="closeDefectForm()"
+  (cancelled)="closeDefectForm()"
+></app-defect-form>

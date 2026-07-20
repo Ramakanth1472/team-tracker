@@ -1,0 +1,138 @@
+<div class="modal-overlay" (click)="cancelled.emit()" role="dialog" aria-modal="true" [attr.aria-label]="isEdit ? 'Edit defect' : 'Log defect'">
+  <div class="modal modal--wide" (click)="$event.stopPropagation()">
+    <div class="modal__header">
+      <h2 class="modal__title">{{ isEdit ? 'Edit Defect' : 'Log New Defect' }}</h2>
+      <button class="modal__close" (click)="cancelled.emit()" aria-label="Close">✕</button>
+    </div>
+
+    <form #defectForm="ngForm" (ngSubmit)="submit(defectForm)" class="modal__body" novalidate>
+
+      <!-- Title -->
+      <div class="form-group">
+        <label class="form-label" for="d-title">Title <span class="required" aria-hidden="true">*</span></label>
+        <input
+          id="d-title"
+          class="form-control"
+          type="text"
+          name="title"
+          [(ngModel)]="model.title"
+          required
+          maxlength="120"
+          placeholder="Short description of the bug"
+          #titleCtrl="ngModel"
+        />
+        <div class="form-error" *ngIf="titleCtrl.invalid && titleCtrl.touched" role="alert">Title is required.</div>
+      </div>
+
+      <!-- Description -->
+      <div class="form-group">
+        <label class="form-label" for="d-desc">Description</label>
+        <textarea
+          id="d-desc"
+          class="form-control"
+          name="description"
+          [(ngModel)]="model.description"
+          rows="2"
+          placeholder="What is the defect?"
+        ></textarea>
+      </div>
+
+      <!-- Steps to Reproduce -->
+      <div class="form-group">
+        <label class="form-label" for="d-steps">Steps to Reproduce</label>
+        <textarea
+          id="d-steps"
+          class="form-control"
+          name="stepsToReproduce"
+          [(ngModel)]="model.stepsToReproduce"
+          rows="3"
+          placeholder="1. Go to…&#10;2. Click…&#10;3. Observe…"
+        ></textarea>
+      </div>
+
+      <!-- Row: Severity + Priority + Status -->
+      <div class="form-row form-row--3">
+        <div class="form-group">
+          <label class="form-label" for="d-severity">Severity</label>
+          <select id="d-severity" class="form-control" name="severity" [(ngModel)]="model.severity">
+            <option *ngFor="let sv of severities" [value]="sv">{{ sv }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="d-priority">Priority</label>
+          <select id="d-priority" class="form-control" name="priority" [(ngModel)]="model.priority">
+            <option *ngFor="let p of priorities" [value]="p">{{ p }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="d-status">Status</label>
+          <select id="d-status" class="form-control" name="status" [(ngModel)]="model.status">
+            <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Row: Assignee + Reported By + Due Date -->
+      <div class="form-row form-row--3">
+        <div class="form-group">
+          <label class="form-label" for="d-assignee">Assignee</label>
+          <select id="d-assignee" class="form-control" name="assigneeId" [(ngModel)]="model.assigneeId">
+            <option value="">Unassigned</option>
+            <option *ngFor="let m of members" [value]="m.id">{{ m.name }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="d-reporter">Reported By <span class="required" aria-hidden="true">*</span></label>
+          <input
+            id="d-reporter"
+            class="form-control"
+            type="text"
+            name="reportedBy"
+            [(ngModel)]="model.reportedBy"
+            required
+            placeholder="Reporter name"
+            #reporterCtrl="ngModel"
+          />
+          <div class="form-error" *ngIf="reporterCtrl.invalid && reporterCtrl.touched" role="alert">Reporter is required.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="d-due">Due Date</label>
+          <input id="d-due" class="form-control" type="date" name="dueDate" [(ngModel)]="model.dueDate" />
+        </div>
+      </div>
+
+      <!-- Scheduled Date -->
+      <div class="form-group">
+        <label class="form-label" for="d-scheduled">Scheduled For</label>
+        <input
+          id="d-scheduled"
+          class="form-control"
+          type="date"
+          name="scheduledDate"
+          [(ngModel)]="model.scheduledDate"
+        />
+        <span class="form-hint">The date this defect is planned to be worked on</span>
+      </div>
+
+      <!-- Tags -->
+      <div class="form-group">
+        <label class="form-label" for="d-tags">Tags <span class="form-hint">(comma separated)</span></label>
+        <input
+          id="d-tags"
+          class="form-control"
+          type="text"
+          name="tags"
+          [(ngModel)]="model.tags"
+          placeholder="e.g. safari, auth, api"
+        />
+      </div>
+
+      <div class="modal__footer">
+        <button type="button" class="btn btn--secondary" (click)="cancelled.emit()">Cancel</button>
+        <button type="submit" class="btn btn--primary" [disabled]="defectForm.invalid || saving">
+          {{ saving ? 'Saving…' : (isEdit ? 'Save Changes' : 'Log Defect') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
