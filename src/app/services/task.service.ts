@@ -16,17 +16,14 @@ export class TaskService {
     );
   }
 
-  getSnapshot(): Task[] {
-    // Synchronous snapshot not available with Firestore — use getAll() instead
-    return [];
-  }
+  getSnapshot(): Task[] { return []; }
 
   async add(task: Omit<Task, 'id' | 'createdAt' | 'updatedAt'>): Promise<void> {
     const now = new Date().toISOString();
     await addDoc(collection(this.firestore, COL), {
       ...task,
-      scheduledDate: task.scheduledDate ? (task.scheduledDate as Date).toISOString() : null,
-      dueDate: task.dueDate ? (task.dueDate as Date).toISOString() : null,
+      scheduledDate: task.scheduledDate ? this.toLocalDateString(task.scheduledDate as Date) : null,
+      dueDate: task.dueDate ? this.toLocalDateString(task.dueDate as Date) : null,
       createdAt: now,
       updatedAt: now,
     });
@@ -35,10 +32,10 @@ export class TaskService {
   async update(id: string, changes: Partial<Task>): Promise<void> {
     const payload: Record<string, unknown> = { ...changes, updatedAt: new Date().toISOString() };
     if (changes.scheduledDate !== undefined) {
-      payload['scheduledDate'] = changes.scheduledDate ? (changes.scheduledDate as Date).toISOString() : null;
+      payload['scheduledDate'] = changes.scheduledDate ? this.toLocalDateString(changes.scheduledDate as Date) : null;
     }
     if (changes.dueDate !== undefined) {
-      payload['dueDate'] = changes.dueDate ? (changes.dueDate as Date).toISOString() : null;
+      payload['dueDate'] = changes.dueDate ? this.toLocalDateString(changes.dueDate as Date) : null;
     }
     await updateDoc(doc(this.firestore, COL, id), payload);
   }
@@ -52,7 +49,6 @@ export class TaskService {
   }
 
   getStats(): { total: number; todo: number; inProgress: number; onHold: number; done: number; highPriority: number } {
-    // Stats are computed reactively in components via getAll() — this stub keeps the interface
     return { total: 0, todo: 0, inProgress: 0, onHold: 0, done: 0, highPriority: 0 };
   }
 
@@ -61,9 +57,23 @@ export class TaskService {
       ...(d as unknown as Task),
       createdAt: new Date(d['createdAt'] as string),
       updatedAt: new Date(d['updatedAt'] as string),
-      dueDate: d['dueDate'] ? new Date(d['dueDate'] as string) : null,
-      scheduledDate: d['scheduledDate'] ? new Date(d['scheduledDate'] as string) : null,
+      dueDate: d['dueDate'] ? this.parseLocalDate(d['dueDate'] as string) : null,
+      scheduledDate: d['scheduledDate'] ? this.parseLocalDate(d['scheduledDate'] as string) : null,
       tags: (d['tags'] as string[]) ?? [],
+      images: (d['images'] as string[]) ?? [],
     };
+  }
+
+  private toLocalDateString(date: Date): string {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  // Parse YYYY-MM-DD as local date (avoids UTC shift)
+  private parseLocalDate(s: string): Date {
+    const [y, m, d] = s.split('T')[0].split('-').map(Number);
+    return new Date(y, m - 1, d);
   }
 }

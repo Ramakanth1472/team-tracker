@@ -16,14 +16,9 @@ export class TeamService {
     );
   }
 
-  getSnapshot(): TeamMember[] {
-    return [];
-  }
+  getSnapshot(): TeamMember[] { return []; }
 
-  getById(id: string): TeamMember | undefined {
-    // Use getAll() reactively in components
-    return undefined;
-  }
+  getById(_id: string): TeamMember | undefined { return undefined; }
 
   async add(member: Omit<TeamMember, 'id' | 'createdAt' | 'avatarInitials'>): Promise<void> {
     await addDoc(collection(this.firestore, COL), {

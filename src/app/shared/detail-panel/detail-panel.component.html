@@ -1,121 +1,172 @@
-<div class="panel-backdrop" (click)="closed.emit()" aria-hidden="true"></div>
+<!-- Backdrop -->
+<div class="dp-backdrop" (click)="closed.emit()" aria-hidden="true"></div>
 
-<aside class="detail-panel" role="complementary" [attr.aria-label]="isTask ? 'Task details' : 'Defect details'">
+<!-- Modal -->
+<div class="dp-modal" role="dialog" aria-modal="true" [attr.aria-label]="itemTitle"
+     [class.dp-modal--fullscreen]="isFullscreen">
 
-  <!-- Header -->
-  <div class="detail-panel__header">
-    <div class="detail-panel__type-badge" [class.detail-panel__type-badge--task]="isTask" [class.detail-panel__type-badge--defect]="!isTask">
+  <!-- ── Header ── -->
+  <div class="dp-modal__header">
+    <div class="dp-modal__type-badge"
+         [class.dp-modal__type-badge--task]="isTask"
+         [class.dp-modal__type-badge--defect]="!isTask">
       {{ isTask ? '✅ Task' : '🐛 Defect' }}
     </div>
-    <div class="detail-panel__header-actions">
+    <div class="dp-modal__header-actions">
       <button class="btn btn--secondary btn--sm" (click)="requestEdit()" aria-label="Edit">✏️ Edit</button>
-      <button class="icon-btn" (click)="closed.emit()" aria-label="Close panel">✕</button>
+      <button class="icon-btn" (click)="toggleFullscreen()" [attr.aria-label]="isFullscreen ? 'Exit fullscreen' : 'Fullscreen'" [title]="isFullscreen ? 'Exit fullscreen' : 'Fullscreen'">
+        {{ isFullscreen ? '⊡' : '⛶' }}
+      </button>
+      <button class="icon-btn" (click)="closed.emit()" aria-label="Close">✕</button>
     </div>
   </div>
 
-  <!-- ── TASK detail ── -->
-  <div class="detail-panel__body" *ngIf="task">
-    <h2 class="detail-panel__title">{{ task.title }}</h2>
+  <!-- ── Two-column layout ── -->
+  <div class="dp-modal__layout">
 
-    <div class="detail-row">
-      <span class="detail-label">Status</span>
-      <span [class]="getStatusClass(task.status)">{{ task.status }}</span>
-    </div>
-    <div class="detail-row">
-      <span class="detail-label">Priority</span>
-      <span [class]="getPriorityClass(task.priority)">{{ task.priority }}</span>
-    </div>
-    <div class="detail-row">
-      <span class="detail-label">Assignee</span>
-      <span class="detail-value">
-        <span class="avatar avatar--sm" *ngIf="task.assigneeName">{{ task.assigneeName | slice:0:2 | uppercase }}</span>
-        {{ task.assigneeName || '—' }}
-      </span>
-    </div>
-    <div class="detail-row">
-      <span class="detail-label">Scheduled For</span>
-      <span class="detail-value">{{ task.scheduledDate ? (task.scheduledDate | date:'MMM d, y') : '—' }}</span>
-    </div>
-    <div class="detail-row">
-      <span class="detail-label">Due Date</span>
-      <span class="detail-value">{{ task.dueDate ? (task.dueDate | date:'MMM d, y') : '—' }}</span>
+    <!-- LEFT: details -->
+    <div class="dp-modal__left">
+
+      <!-- Title + description at top -->
+      <h2 class="dp-title">{{ itemTitle }}</h2>
+
+      <div class="dp-desc" *ngIf="itemDescription">
+        <div class="dp-section-label">Description</div>
+        <p class="dp-desc__text">{{ itemDescription }}</p>
+      </div>
+
+      <!-- Attached images -->
+      <div class="dp-images" *ngIf="itemImages.length > 0">
+        <div class="dp-section-label">Attachments</div>
+        <div class="dp-images__grid">
+          <img
+            *ngFor="let url of itemImages"
+            [src]="url"
+            class="dp-images__thumb"
+            (click)="openLightbox(url)"
+            alt="attachment"
+            role="button"
+            tabindex="0"
+            (keydown.enter)="openLightbox(url)"
+          />
+        </div>
+      </div>
+
+      <!-- Steps to reproduce (defect only) -->
+      <div class="dp-desc" *ngIf="defect?.stepsToReproduce">
+        <div class="dp-section-label">Steps to Reproduce</div>
+        <pre class="dp-desc__pre">{{ defect!.stepsToReproduce }}</pre>
+      </div>
+
+      <!-- Tags -->
+      <div class="dp-tags-section" *ngIf="(task?.tags?.length || defect?.tags?.length)">
+        <div class="dp-section-label">Tags</div>
+        <div class="dp-tags">
+          <span class="tag" *ngFor="let t of (task?.tags ?? defect?.tags)">{{ t }}</span>
+        </div>
+      </div>
+
     </div>
 
-    <div class="detail-section" *ngIf="task.description">
-      <div class="detail-section__label">Description</div>
-      <div class="detail-section__content">{{ task.description }}</div>
-    </div>
+    <!-- RIGHT: comments -->
+    <div class="dp-modal__right">
+      <div class="dp-comments">
+        <div class="dp-comments__header">
+          <span class="dp-section-label">💬 Comments</span>
+          <span class="dp-comments__count" *ngIf="comments.length > 0">{{ comments.length }}</span>
+        </div>
 
-    <div class="detail-section" *ngIf="task.tags.length > 0">
-      <div class="detail-section__label">Tags</div>
-      <div class="detail-section__content tag-row">
-        <span class="tag" *ngFor="let tag of task.tags">{{ tag }}</span>
+        <!-- Comment list -->
+        <div class="dp-comment-list">
+          <div class="dp-comment" *ngFor="let c of comments; trackBy: trackById">
+            <div class="dp-comment__avatar">{{ c.authorName | slice:0:2 | uppercase }}</div>
+            <div class="dp-comment__body">
+              <div class="dp-comment__meta">
+                <span class="dp-comment__author">{{ c.authorName }}</span>
+                <span class="dp-comment__time">{{ c.createdAt | date:'MMM d, h:mm a' }}</span>
+              </div>
+              <p class="dp-comment__text" *ngIf="c.text">{{ c.text }}</p>
+              <div class="dp-comment__image" *ngIf="c.imageUrl">
+                <img [src]="c.imageUrl" alt="comment attachment"
+                     class="dp-comment__img-thumb"
+                     (click)="openLightbox(c.imageUrl!)"
+                     role="button" tabindex="0"
+                     (keydown.enter)="openLightbox(c.imageUrl!)" />
+              </div>
+            </div>
+            <button class="icon-btn icon-btn--danger dp-comment__delete"
+                    (click)="deleteComment(c.id)" aria-label="Delete comment">✕</button>
+          </div>
+
+          <div class="dp-comment-empty" *ngIf="comments.length === 0">
+            No comments yet. Be the first to add one.
+          </div>
+        </div>
+
+        <!-- Add comment form -->
+        <div class="dp-comment-form">
+          <input
+            class="form-control dp-comment-form__author"
+            type="text"
+            placeholder="Your name"
+            [(ngModel)]="newCommentAuthor"
+            maxlength="60"
+            aria-label="Your name"
+          />
+
+          <!-- Image preview -->
+          <div class="dp-comment-form__preview" *ngIf="commentImagePreview">
+            <img [src]="commentImagePreview" alt="preview" class="dp-comment-form__preview-img" />
+            <button class="dp-comment-form__remove-img icon-btn icon-btn--danger"
+                    (click)="removeCommentImage()" aria-label="Remove image">✕</button>
+          </div>
+
+          <!-- Upload progress -->
+          <div class="dp-upload-progress" *ngIf="submitting && commentUploadProgress > 0 && commentUploadProgress < 100">
+            <div class="dp-upload-progress__bar" [style.width.%]="commentUploadProgress"></div>
+          </div>
+
+          <div class="dp-comment-form__row">
+            <textarea
+              class="form-control dp-comment-form__text"
+              placeholder="Write a comment…"
+              [(ngModel)]="newCommentText"
+              rows="2"
+              maxlength="2000"
+              aria-label="Comment text"
+              (keydown.control.enter)="submitComment()"
+              (keydown.meta.enter)="submitComment()"
+            ></textarea>
+          </div>
+
+          <div class="dp-comment-form__actions">
+            <!-- Hidden file input -->
+            <input
+              #commentFileInput
+              type="file"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              class="hidden-input"
+              (change)="onCommentImagePicked($event)"
+              aria-label="Attach image"
+            />
+            <button class="btn btn--secondary btn--sm" type="button"
+                    (click)="pickCommentImage()" [disabled]="submitting">
+              📎 Image
+            </button>
+            <button class="btn btn--primary dp-comment-form__submit" type="button"
+                    (click)="submitComment()"
+                    [disabled]="!newCommentText.trim() || !newCommentAuthor.trim() || submitting">
+              {{ submitting ? 'Posting…' : 'Add Comment' }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
-
-    <div class="detail-footer">
-      <span>Created {{ task.createdAt | date:'MMM d, y' }}</span>
-      <span>Updated {{ task.updatedAt | date:'MMM d, y' }}</span>
-    </div>
   </div>
+</div>
 
-  <!-- ── DEFECT detail ── -->
-  <div class="detail-panel__body" *ngIf="defect">
-    <h2 class="detail-panel__title">{{ defect.title }}</h2>
-
-    <div class="detail-row">
-      <span class="detail-label">Status</span>
-      <span [class]="getStatusClass(defect.status)">{{ defect.status }}</span>
-    </div>
-    <div class="detail-row">
-      <span class="detail-label">Severity</span>
-      <span [class]="getSeverityClass(defect.severity)">{{ defect.severity }}</span>
-    </div>
-    <div class="detail-row">
-      <span class="detail-label">Priority</span>
-      <span [class]="getPriorityClass(defect.priority)">{{ defect.priority }}</span>
-    </div>
-    <div class="detail-row">
-      <span class="detail-label">Assignee</span>
-      <span class="detail-value">
-        <span class="avatar avatar--sm" *ngIf="defect.assigneeName">{{ defect.assigneeName | slice:0:2 | uppercase }}</span>
-        {{ defect.assigneeName || '—' }}
-      </span>
-    </div>
-    <div class="detail-row">
-      <span class="detail-label">Reported By</span>
-      <span class="detail-value">{{ defect.reportedBy || '—' }}</span>
-    </div>
-    <div class="detail-row">
-      <span class="detail-label">Scheduled For</span>
-      <span class="detail-value">{{ defect.scheduledDate ? (defect.scheduledDate | date:'MMM d, y') : '—' }}</span>
-    </div>
-    <div class="detail-row">
-      <span class="detail-label">Due Date</span>
-      <span class="detail-value">{{ defect.dueDate ? (defect.dueDate | date:'MMM d, y') : '—' }}</span>
-    </div>
-
-    <div class="detail-section" *ngIf="defect.description">
-      <div class="detail-section__label">Description</div>
-      <div class="detail-section__content">{{ defect.description }}</div>
-    </div>
-
-    <div class="detail-section" *ngIf="defect.stepsToReproduce">
-      <div class="detail-section__label">Steps to Reproduce</div>
-      <div class="detail-section__content detail-section__content--pre">{{ defect.stepsToReproduce }}</div>
-    </div>
-
-    <div class="detail-section" *ngIf="defect.tags.length > 0">
-      <div class="detail-section__label">Tags</div>
-      <div class="detail-section__content tag-row">
-        <span class="tag" *ngFor="let tag of defect.tags">{{ tag }}</span>
-      </div>
-    </div>
-
-    <div class="detail-footer">
-      <span>Created {{ defect.createdAt | date:'MMM d, y' }}</span>
-      <span>Updated {{ defect.updatedAt | date:'MMM d, y' }}</span>
-    </div>
-  </div>
-
-</aside>
+<!-- Lightbox -->
+<div class="dp-lightbox" *ngIf="lightboxUrl" (click)="closeLightbox()" role="dialog" aria-modal="true" aria-label="Image preview">
+  <button class="dp-lightbox__close" (click)="closeLightbox()" aria-label="Close">✕</button>
+  <img [src]="lightboxUrl" class="dp-lightbox__img" alt="Full size attachment" (click)="$event.stopPropagation()" />
+</div>

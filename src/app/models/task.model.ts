@@ -11,6 +11,7 @@ export interface Task {
   assigneeName?: string;
   scheduledDate: Date | null;
   dueDate: Date | null;
+  images: string[];
   createdAt: Date;
   updatedAt: Date;
   tags: string[];

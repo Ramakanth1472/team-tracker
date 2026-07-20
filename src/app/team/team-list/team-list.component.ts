@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, ApplicationRef } from '@angular/core';
 import { Subscription, combineLatest } from 'rxjs';
 import { TeamService } from '../../services/team.service';
 import { TaskService } from '../../services/task.service';
@@ -31,6 +31,8 @@ export class TeamListComponent implements OnInit, OnDestroy {
     private teamService: TeamService,
     private taskService: TaskService,
     private defectService: DefectService,
+    private cdr: ChangeDetectorRef,
+    private appRef: ApplicationRef,
   ) {}
 
   ngOnInit(): void {
@@ -47,45 +49,29 @@ export class TeamListComponent implements OnInit, OnDestroy {
           doneTasks:   tasks.filter(t => t.assigneeId === member.id && t.status === 'done').length,
         }));
         this.applyFilter();
+        this.cdr.detectChanges();
+        this.appRef.tick();
       })
     );
   }
 
-  ngOnDestroy(): void {
-    this.sub.unsubscribe();
-  }
+  ngOnDestroy(): void { this.sub.unsubscribe(); }
 
   applyFilter(): void {
     const q = this.searchQuery.toLowerCase();
-    this.filteredCards = !q
-      ? [...this.memberCards]
-      : this.memberCards.filter(
-          c =>
-            c.member.name.toLowerCase().includes(q) ||
-            c.member.role.toLowerCase().includes(q) ||
-            c.member.email.toLowerCase().includes(q),
-        );
+    this.filteredCards = !q ? [...this.memberCards]
+      : this.memberCards.filter(c =>
+          c.member.name.toLowerCase().includes(q) ||
+          c.member.role.toLowerCase().includes(q) ||
+          c.member.email.toLowerCase().includes(q));
   }
 
-  openCreate(): void {
-    this.editingMember = null;
-    this.showForm = true;
-  }
-
-  openEdit(member: TeamMember): void {
-    this.editingMember = { ...member };
-    this.showForm = true;
-  }
-
-  closeForm(): void {
-    this.showForm = false;
-    this.editingMember = null;
-  }
+  openCreate(): void { this.editingMember = null; this.showForm = true; }
+  openEdit(member: TeamMember): void { this.editingMember = { ...member }; this.showForm = true; }
+  closeForm(): void { this.showForm = false; this.editingMember = null; }
 
   async deleteMember(id: string): Promise<void> {
-    if (confirm('Remove this team member?')) {
-      await this.teamService.delete(id);
-    }
+    if (confirm('Remove this team member?')) await this.teamService.delete(id);
   }
 
   completionRate(card: MemberCard): number {
@@ -93,7 +79,5 @@ export class TeamListComponent implements OnInit, OnDestroy {
     return Math.round((card.doneTasks / card.taskCount) * 100);
   }
 
-  trackById(_: number, card: MemberCard): string {
-    return card.member.id;
-  }
+  trackById(_: number, card: MemberCard): string { return card.member.id; }
 }

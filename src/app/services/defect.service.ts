@@ -16,16 +16,14 @@ export class DefectService {
     );
   }
 
-  getSnapshot(): Defect[] {
-    return [];
-  }
+  getSnapshot(): Defect[] { return []; }
 
   async add(defect: Omit<Defect, 'id' | 'createdAt' | 'updatedAt'>): Promise<void> {
     const now = new Date().toISOString();
     await addDoc(collection(this.firestore, COL), {
       ...defect,
-      scheduledDate: defect.scheduledDate ? (defect.scheduledDate as Date).toISOString() : null,
-      dueDate: defect.dueDate ? (defect.dueDate as Date).toISOString() : null,
+      scheduledDate: defect.scheduledDate ? this.toLocalDateString(defect.scheduledDate as Date) : null,
+      dueDate: defect.dueDate ? this.toLocalDateString(defect.dueDate as Date) : null,
       createdAt: now,
       updatedAt: now,
     });
@@ -34,10 +32,10 @@ export class DefectService {
   async update(id: string, changes: Partial<Defect>): Promise<void> {
     const payload: Record<string, unknown> = { ...changes, updatedAt: new Date().toISOString() };
     if (changes.scheduledDate !== undefined) {
-      payload['scheduledDate'] = changes.scheduledDate ? (changes.scheduledDate as Date).toISOString() : null;
+      payload['scheduledDate'] = changes.scheduledDate ? this.toLocalDateString(changes.scheduledDate as Date) : null;
     }
     if (changes.dueDate !== undefined) {
-      payload['dueDate'] = changes.dueDate ? (changes.dueDate as Date).toISOString() : null;
+      payload['dueDate'] = changes.dueDate ? this.toLocalDateString(changes.dueDate as Date) : null;
     }
     await updateDoc(doc(this.firestore, COL, id), payload);
   }
@@ -59,9 +57,22 @@ export class DefectService {
       ...(d as unknown as Defect),
       createdAt: new Date(d['createdAt'] as string),
       updatedAt: new Date(d['updatedAt'] as string),
-      dueDate: d['dueDate'] ? new Date(d['dueDate'] as string) : null,
-      scheduledDate: d['scheduledDate'] ? new Date(d['scheduledDate'] as string) : null,
+      dueDate: d['dueDate'] ? this.parseLocalDate(d['dueDate'] as string) : null,
+      scheduledDate: d['scheduledDate'] ? this.parseLocalDate(d['scheduledDate'] as string) : null,
       tags: (d['tags'] as string[]) ?? [],
+      images: (d['images'] as string[]) ?? [],
     };
+  }
+
+  private toLocalDateString(date: Date): string {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  private parseLocalDate(s: string): Date {
+    const [y, m, d] = s.split('T')[0].split('-').map(Number);
+    return new Date(y, m - 1, d);
   }
 }

@@ -9,21 +9,23 @@
 
   <!-- Filters -->
   <div class="filters" role="search" aria-label="Filter tasks">
-    <input
-      class="filters__search"
-      type="text"
-      placeholder="Search tasks…"
-      [(ngModel)]="searchQuery"
-      (ngModelChange)="applyFilters()"
-      aria-label="Search tasks"
-    />
-    <select class="filters__select" [(ngModel)]="filterStatus" (ngModelChange)="applyFilters()" aria-label="Filter by status">
+    <div class="filters__search-wrap">
+      <input
+        class="filters__search form-control"
+        type="text"
+        placeholder="Search tasks…"
+        [(ngModel)]="searchQuery"
+        (ngModelChange)="applyFilters()"
+        aria-label="Search tasks"
+      />
+    </div>
+    <select class="filters__select form-control" [(ngModel)]="filterStatus" (ngModelChange)="applyFilters()" aria-label="Filter by status">
       <option *ngFor="let s of statuses" [value]="s">{{ s === 'all' ? 'All Statuses' : s }}</option>
     </select>
-    <select class="filters__select" [(ngModel)]="filterPriority" (ngModelChange)="applyFilters()" aria-label="Filter by priority">
+    <select class="filters__select form-control" [(ngModel)]="filterPriority" (ngModelChange)="applyFilters()" aria-label="Filter by priority">
       <option *ngFor="let p of priorities" [value]="p">{{ p === 'all' ? 'All Priorities' : p }}</option>
     </select>
-    <select class="filters__select" [(ngModel)]="filterAssignee" (ngModelChange)="applyFilters()" aria-label="Filter by assignee">
+    <select class="filters__select form-control" [(ngModel)]="filterAssignee" (ngModelChange)="applyFilters()" aria-label="Filter by assignee">
       <option value="all">All Members</option>
       <option *ngFor="let m of members" [value]="m.id">{{ m.name }}</option>
     </select>

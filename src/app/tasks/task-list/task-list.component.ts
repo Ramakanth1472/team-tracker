@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, ApplicationRef } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { TaskService } from '../../services/task.service';
 import { TeamService } from '../../services/team.service';
@@ -33,6 +33,8 @@ export class TaskListComponent implements OnInit, OnDestroy {
   constructor(
     private taskService: TaskService,
     private teamService: TeamService,
+    private cdr: ChangeDetectorRef,
+    private appRef: ApplicationRef,
   ) {}
 
   ngOnInit(): void {
@@ -40,20 +42,24 @@ export class TaskListComponent implements OnInit, OnDestroy {
       this.taskService.getAll().subscribe(tasks => {
         this.tasks = tasks;
         this.applyFilters();
+        this.cdr.detectChanges();
+        this.appRef.tick();
       })
     );
     this.sub.add(
-      this.teamService.getAll().subscribe(m => (this.members = m))
+      this.teamService.getAll().subscribe(m => {
+        this.members = m;
+        this.cdr.detectChanges();
+        this.appRef.tick();
+      })
     );
   }
 
-  ngOnDestroy(): void {
-    this.sub.unsubscribe();
-  }
+  ngOnDestroy(): void { this.sub.unsubscribe(); }
 
   applyFilters(): void {
     this.filteredTasks = this.tasks.filter(t => {
-      const matchStatus = this.filterStatus === 'all' || t.status === this.filterStatus;
+      const matchStatus   = this.filterStatus   === 'all' || t.status   === this.filterStatus;
       const matchPriority = this.filterPriority === 'all' || t.priority === this.filterPriority;
       const matchAssignee = this.filterAssignee === 'all' || t.assigneeId === this.filterAssignee;
       const q = this.searchQuery.toLowerCase();
@@ -62,36 +68,14 @@ export class TaskListComponent implements OnInit, OnDestroy {
     });
   }
 
-  openCreate(): void {
-    this.detailItem = null;
-    this.editingTask = null;
-    this.showForm = true;
-  }
-
-  openEdit(task: Task): void {
-    this.detailItem = null;
-    this.editingTask = { ...task };
-    this.showForm = true;
-  }
-
-  openDetail(task: Task): void {
-    this.detailItem = { type: 'task', data: task };
-  }
-
-  onDetailEdit(item: DetailItem): void {
-    this.detailItem = null;
-    if (item.type === 'task') this.openEdit(item.data);
-  }
-
-  closeForm(): void {
-    this.showForm = false;
-    this.editingTask = null;
-  }
+  openCreate(): void { this.detailItem = null; this.editingTask = null; this.showForm = true; }
+  openEdit(task: Task): void { this.detailItem = null; this.editingTask = { ...task }; this.showForm = true; }
+  openDetail(task: Task): void { this.detailItem = { type: 'task', data: task }; }
+  onDetailEdit(item: DetailItem): void { this.detailItem = null; if (item.type === 'task') this.openEdit(item.data); }
+  closeForm(): void { this.showForm = false; this.editingTask = null; }
 
   async deleteTask(id: string): Promise<void> {
-    if (confirm('Delete this task?')) {
-      await this.taskService.delete(id);
-    }
+    if (confirm('Delete this task?')) await this.taskService.delete(id);
   }
 
   async cycleStatus(task: Task): Promise<void> {
@@ -100,18 +84,9 @@ export class TaskListComponent implements OnInit, OnDestroy {
     await this.taskService.updateStatus(task.id, next);
   }
 
-  getStatusClass(status: string): string {
-    return 'badge badge--' + status;
-  }
-
-  getPriorityClass(priority: string): string {
-    return 'badge badge--priority-' + priority;
-  }
-
-  trackById(_: number, item: Task): string {
-    return item.id;
-  }
-
+  getStatusClass(s: string): string { return 'badge badge--' + s; }
+  getPriorityClass(p: string): string { return 'badge badge--priority-' + p; }
+  trackById(_: number, item: Task): string { return item.id; }
   isOverdue(task: Task): boolean {
     return !!task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'done' && task.status !== 'on-hold';
   }

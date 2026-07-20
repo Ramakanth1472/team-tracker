@@ -93,6 +93,43 @@
         />
       </div>
 
+      <!-- Images -->
+      <div class="form-group">
+        <label class="form-label">Attachments</label>
+        <input #imageInput type="file" accept="image/jpeg,image/png,image/gif,image/webp"
+               multiple class="hidden-input" (change)="onImagesPicked($event)" />
+
+        <!-- Existing images (edit mode) -->
+        <div class="img-preview-grid" *ngIf="existingImages.length > 0">
+          <div class="img-preview-item" *ngFor="let url of existingImages; let i = index">
+            <img [src]="url" alt="attachment" class="img-preview-thumb" />
+            <button type="button" class="img-preview-remove" (click)="removeExistingImage(i)" aria-label="Remove">✕</button>
+          </div>
+        </div>
+
+        <!-- New image previews -->
+        <div class="img-preview-grid" *ngIf="newImagePreviews.length > 0">
+          <div class="img-preview-item" *ngFor="let preview of newImagePreviews; let i = index">
+            <img [src]="preview" alt="new attachment" class="img-preview-thumb" />
+            <button type="button" class="img-preview-remove" (click)="removeNewImage(i)" aria-label="Remove">✕</button>
+          </div>
+        </div>
+
+        <!-- Upload progress -->
+        <div class="upload-progress" *ngIf="saving && uploadProgress > 0 && uploadProgress < 100">
+          <div class="upload-progress__bar" [style.width.%]="uploadProgress"></div>
+        </div>
+
+        <button type="button" class="btn btn--secondary btn--sm" (click)="pickImages()" [disabled]="saving">
+          📎 Attach Images
+        </button>
+        <span class="form-hint">JPEG, PNG, GIF, WebP — max 5 MB each</span>
+      </div>
+
+      <div class="form-error" *ngIf="errorMessage" role="alert" style="margin-bottom:0.5rem">
+        ⚠️ {{ errorMessage }}
+      </div>
+
       <div class="modal__footer">
         <button type="button" class="btn btn--secondary" (click)="cancelled.emit()">Cancel</button>
         <button type="submit" class="btn btn--primary" [disabled]="taskForm.invalid || saving">

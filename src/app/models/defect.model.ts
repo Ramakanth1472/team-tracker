@@ -15,6 +15,7 @@ export interface Defect {
   reportedBy: string;
   scheduledDate: Date | null;
   dueDate: Date | null;
+  images: string[];
   createdAt: Date;
   updatedAt: Date;
   tags: string[];

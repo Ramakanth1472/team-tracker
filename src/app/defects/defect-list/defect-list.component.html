@@ -9,24 +9,26 @@
 
   <!-- Filters -->
   <div class="filters" role="search" aria-label="Filter defects">
-    <input
-      class="filters__search"
-      type="text"
-      placeholder="Search defects…"
-      [(ngModel)]="searchQuery"
-      (ngModelChange)="applyFilters()"
-      aria-label="Search defects"
-    />
-    <select class="filters__select" [(ngModel)]="filterStatus" (ngModelChange)="applyFilters()" aria-label="Filter by status">
+    <div class="filters__search-wrap">
+      <input
+        class="filters__search form-control"
+        type="text"
+        placeholder="Search defects…"
+        [(ngModel)]="searchQuery"
+        (ngModelChange)="applyFilters()"
+        aria-label="Search defects"
+      />
+    </div>
+    <select class="filters__select form-control" [(ngModel)]="filterStatus" (ngModelChange)="applyFilters()" aria-label="Filter by status">
       <option *ngFor="let s of statuses" [value]="s">{{ s === 'all' ? 'All Statuses' : s }}</option>
     </select>
-    <select class="filters__select" [(ngModel)]="filterSeverity" (ngModelChange)="applyFilters()" aria-label="Filter by severity">
-      <option *ngFor="let sv of severities" [value]="sv">{{ sv === 'all' ? 'All Severities' : sv }}</option>
+    <select class="filters__select form-control" [(ngModel)]="filterTag" (ngModelChange)="applyFilters()" aria-label="Filter by tag">
+      <option *ngFor="let t of availableTags" [value]="t">{{ t === 'all' ? 'All Tags' : t }}</option>
     </select>
-    <select class="filters__select" [(ngModel)]="filterPriority" (ngModelChange)="applyFilters()" aria-label="Filter by priority">
+    <select class="filters__select form-control" [(ngModel)]="filterPriority" (ngModelChange)="applyFilters()" aria-label="Filter by priority">
       <option *ngFor="let p of priorities" [value]="p">{{ p === 'all' ? 'All Priorities' : p }}</option>
     </select>
-    <select class="filters__select" [(ngModel)]="filterAssignee" (ngModelChange)="applyFilters()" aria-label="Filter by assignee">
+    <select class="filters__select form-control" [(ngModel)]="filterAssignee" (ngModelChange)="applyFilters()" aria-label="Filter by assignee">
       <option value="all">All Members</option>
       <option *ngFor="let m of members" [value]="m.id">{{ m.name }}</option>
     </select>
@@ -49,7 +51,7 @@
       <thead>
         <tr>
           <th scope="col">Title</th>
-          <th scope="col">Severity</th>
+          <th scope="col">Tags</th>
           <th scope="col">Priority</th>
           <th scope="col">Assignee</th>
           <th scope="col">Reported By</th>
@@ -72,11 +74,13 @@
           <td class="data-table__title">
             <div class="defect-title">{{ defect.title }}</div>
             <div class="defect-desc">{{ defect.description }}</div>
+          </td>
+          <td>
             <div class="tag-list" *ngIf="defect.tags.length > 0">
               <span class="tag" *ngFor="let tag of defect.tags">{{ tag }}</span>
             </div>
+            <span *ngIf="defect.tags.length === 0" class="text-muted">—</span>
           </td>
-          <td><span [class]="getSeverityClass(defect.severity)">{{ defect.severity }}</span></td>
           <td><span [class]="getPriorityClass(defect.priority)">{{ defect.priority }}</span></td>
           <td>
             <div class="assignee-cell" *ngIf="defect.assigneeName">

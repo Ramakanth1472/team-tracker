@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, ApplicationRef } from '@angular/core';
 import { Subscription, combineLatest } from 'rxjs';
 import { TaskService } from '../services/task.service';
 import { DefectService } from '../services/defect.service';
@@ -35,7 +35,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   recentDefects: Defect[] = [];
   memberSummaries: MemberSummary[] = [];
 
-  // Day view — restore last selected date from storage, fall back to today
   selectedDate: string = localStorage.getItem('dashboard_selected_date') ?? this.toDateString(new Date());
   dayMemberRows: DayMemberRow[] = [];
   dayTaskCount = 0;
@@ -59,6 +58,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private taskService: TaskService,
     private defectService: DefectService,
     private teamService: TeamService,
+    private cdr: ChangeDetectorRef,
+    private appRef: ApplicationRef,
   ) {}
 
   ngOnInit(): void {
@@ -107,6 +108,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
         }));
 
         this.buildDayView();
+        this.cdr.detectChanges();
+        this.appRef.tick();
       })
     );
   }
@@ -185,7 +188,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private toDateString(date: Date): string {
-    return date.toISOString().split('T')[0];
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
   }
 
   getStatusClass(status: string): string {
